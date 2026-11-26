@@ -313,61 +313,6 @@
   });
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-  /* ---------- The 50 ms test: flash two first screens, then ask ---------- */
-  const blink = document.getElementById('blink');
-  if (blink) {
-    const screen = document.getElementById('blinkScreen');
-    const idle = document.getElementById('blinkIdle');
-    const led = document.getElementById('blinkLed');
-    const run = document.getElementById('blinkRun');
-    const pick = document.getElementById('blinkPick');
-    const result = document.getElementById('blinkResult');
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    let order = [0, 1]; // 0 = template, 1 = crafted
-    let busy = false;
-
-    const flash = async (which) => {
-      await frame();
-      screen.classList.add('show-' + which); led.classList.add('on');
-      await wait(50);
-      screen.classList.remove('show-' + which); led.classList.remove('on');
-    };
-
-    run.addEventListener('click', async () => {
-      if (busy) return;
-      busy = true;
-      blink.classList.remove('revealed');
-      pick.hidden = true; result.textContent = '';
-      run.textContent = 'Watch the screen…'; run.disabled = true;
-      order = Math.random() < .5 ? [0, 1] : [1, 0];
-      for (const n of ['3', '2', '1']) { idle.textContent = n; await wait(520); }
-      idle.textContent = '';
-      await flash(order[0]);
-      await wait(700);
-      await flash(order[1]);
-      await wait(250);
-      idle.textContent = '?';
-      pick.hidden = false;
-      pick.querySelector('button').focus({ preventScroll: true });
-      run.textContent = 'Run it again'; run.disabled = false;
-      busy = false;
-    });
-
-    pick.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-pick]');
-      if (!b || busy) return;
-      const chose = order[+b.dataset.pick];
-      blink.style.setProperty('--o0', order.indexOf(0));
-      blink.style.setProperty('--o1', order.indexOf(1));
-      blink.classList.add('revealed');
-      pick.hidden = true; idle.textContent = 'Ready';
-      result.innerHTML = chose === 1
-        ? 'You picked the crafted page, <b>in 50 milliseconds</b>, before you could read a word. Your customers judge your page the same way.'
-        : 'You picked the template this time. Either way, you decided <b>in 50 milliseconds</b>, before you could read a word. So do your customers.';
-    });
-  }
-
   /* ---------- Show the math: the receipt prints line by line, total counts up ---------- */
   document.querySelectorAll('.math').forEach((d) => {
     const wrap = d.querySelector('.receipt-wrap');
