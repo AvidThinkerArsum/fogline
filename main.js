@@ -267,7 +267,6 @@
       document.getElementById('miniTiles').replaceChildren(...d.tiles.map((t) => line(t)));
       bPreview.hidden = false; bReset.hidden = false; hero.classList.add('built');
       bLabel.textContent = 'Try another name or industry';
-      document.getElementById('bOpen').lastChild.textContent = ' See your sketch';
 
       // carry it into the contact form
       const f = document.getElementById('form');
@@ -285,7 +284,6 @@
       sub.textContent = orig.sub; eyebrow.textContent = orig.eyebrow; cta.innerHTML = orig.cta; bLabel.textContent = orig.label;
       root.removeProperty('--cedar'); root.removeProperty('--cedar-soft');
       tintTarget.splice(0, 3, 1, .58, .32); if (reduced) tintNow.splice(0, 3, 1, .58, .32);
-      document.getElementById('bOpen').lastChild.textContent = ' See your business above the fog';
       bPreview.hidden = true; bReset.hidden = true; bName.value = ''; hero.classList.remove('built');
     });
   }
