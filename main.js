@@ -12,7 +12,42 @@
     entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-  setTimeout(() => document.querySelectorAll('.hero .reveal').forEach((el) => el.classList.add('in')), 60);
+  /* ---------- Hero headline condenses out of the fog, letter by letter ---------- */
+  const title = document.querySelector('.hero-title');
+  if (title && !reduced) {
+    title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+    title.classList.remove('reveal');
+    let line = 0;
+    const split = (node) => {
+      [...node.childNodes].forEach((n) => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach((word) => {
+            if (!word) return;
+            if (/^\s+$/.test(word)) { frag.append(' '); return; }
+            const w = document.createElement('span'); w.className = 'mist-word'; w.setAttribute('aria-hidden', 'true');
+            [...word].forEach((ch) => {
+              const c = document.createElement('span'); c.className = 'mist'; c.textContent = ch;
+              // each letter starts somewhere in the fog and drifts into place
+              c.style.setProperty('--d', (line * .22 + Math.random() * .9).toFixed(2) + 's');
+              c.style.setProperty('--x', ((Math.random() - .5) * 60).toFixed(1) + 'px');
+              c.style.setProperty('--y', ((Math.random() - .3) * 40).toFixed(1) + 'px');
+              w.append(c);
+            });
+            frag.append(w);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) {
+          split(n);
+          if (n.parentNode === title) line++;
+        }
+      });
+    };
+    split(title);
+  }
+  // the rest of the hero arrives once the headline has mostly formed
+  setTimeout(() => document.querySelector('.hero .eyebrow')?.classList.add('in'), 60);
+  setTimeout(() => document.querySelectorAll('.hero .reveal').forEach((el) => el.classList.add('in')), reduced ? 60 : 1700);
 
   /* ---------- Hero: a 3D flight up through Cascades fog (raymarched WebGL) ---------- */
   const hero = document.getElementById('top');
