@@ -12,73 +12,119 @@
     entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  requestAnimationFrame(() => document.querySelectorAll('.hero .reveal').forEach((el) => el.classList.add('in')));
 
-  /* ---------- Hero: live fog over the Cascades (WebGL) ---------- */
+  /* ---------- Hero: a 3D flight up through Cascades fog (raymarched WebGL) ---------- */
+  const hero = document.getElementById('top');
   const canvas = document.getElementById('fog');
-  const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  const heroProgress = () => {
+    const total = hero.offsetHeight - innerHeight;
+    return total > 0 ? Math.min(1, Math.max(0, scrollY / total)) : 0;
+  };
+  const setP = () => hero.style.setProperty('--p', heroProgress().toFixed(4));
+  addEventListener('scroll', setP, { passive: true }); setP();
+
   if (gl) {
     const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
     const fs = `
       precision highp float;
       uniform vec2 r; uniform float t; uniform float s; uniform vec2 m;
-      float h1(float n){ return fract(sin(n)*43758.5453); }
-      float n1(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
-      float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
-      float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-        return mix(mix(h2(i), h2(i+vec2(1.,0.)), f.x), mix(h2(i+vec2(0.,1.)), h2(i+vec2(1.,1.)), f.x), f.y); }
-      float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*n2(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v; }
-      float ridge(float x, float seed){ float v=0., a=.5, f=1.;
-        for(int i=0;i<6;i++){ float n = n1(x*f+seed); v += a*(1.-abs(n*2.-1.)); f*=2.07; a*=.47; } return v; }
+      const mat2 R = mat2(.8, -.6, .6, .8);
+      float h2(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+      float n2(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
+        return mix(mix(h2(i), h2(i+vec2(1.,0.)), u.x), mix(h2(i+vec2(0.,1.)), h2(i+vec2(1.,1.)), u.x), u.y); }
+      float ridged(vec2 p, const int OCT){ float v=0., a=.55, w=1.;
+        for(int i=0;i<8;i++){ if(i>=OCT) break; float n=1.-abs(n2(p)*2.-1.); n*=n; v+=a*n*w; w=clamp(n*1.6,0.,1.); p=R*p*2.03; a*=.5; }
+        return v; }
+      // the Cascades: sharp ridged peaks, with a valley carved along our flight path
+      float H(vec2 xz, const int OCT){
+        float h = ridged(xz*.32, OCT)*1.75 - .15;
+        float valley = smoothstep(.5, 4.2, abs(xz.x + sin(xz.y*.21)*.9));
+        return h*(.22 + .78*valley);
+      }
+      float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*n2(p); p=R*p*2.1; a*=.5; } return v; }
+
+      vec3 skyCol(vec3 rd, vec3 sun, float lift){
+        float y = max(rd.y, 0.);
+        vec3 low  = mix(vec3(.24,.28,.27), vec3(.86,.80,.72), lift);
+        vec3 high = mix(vec3(.035,.055,.05), vec3(.42,.52,.58), lift);
+        vec3 c = mix(low, high, pow(y, .55));
+        float sd = max(dot(rd, sun), 0.);
+        c += vec3(1., .58, .32) * (pow(sd, 8.)*.35 + pow(sd, 120.)*.9) * (.55 + lift*.6);
+        // a lone volcano on the horizon, like Rainier on a clear day
+        float ax = atan(rd.x, rd.z);
+        float cone = max(0., 1. - abs(ax - .38)*8.); float pk = .01 + .075*pow(cone, 1.35) + .004*(n2(vec2(ax*90., 1.))-.5)*cone;
+        if (rd.y < pk && rd.y > -.02) {
+          float snow = smoothstep(pk-.035, pk-.012, rd.y);
+          vec3 vc = mix(vec3(.28,.32,.33), vec3(.93,.92,.90), snow);
+          c = mix(c, vc, (.28 + lift*.32) * smoothstep(0., .25, cone));
+        }
+        return c;
+      }
+
       void main(){
-        vec2 uv = gl_FragCoord.xy / r;
-        float asp = r.x / r.y;
-        vec2 p = vec2(uv.x*asp, uv.y);
-        float lift = clamp(s, 0., 1.);
+        vec2 uv = (gl_FragCoord.xy - .5*r) / r.y;
+        float lift = smoothstep(0., 1., s);
+        // camera: flying slowly forward forever (time), climbing up through the fog (scroll)
+        float z = t*.09 + s*3.2;
+        vec3 ro = vec3(sin(z*.21)*-.9*.6, 0., z);
+        ro.y = mix(.62, 3.1, lift);
+        ro.y = max(ro.y, H(ro.xz, 4) + .28);
+        float yaw = m.x*.35 + sin(t*.05)*.04;
+        float pitch = mix(.03, -.30, lift) - m.y*.12;
+        vec3 fw = normalize(vec3(sin(yaw), pitch, cos(yaw)));
+        vec3 rt = normalize(cross(vec3(0.,1.,0.), fw)), up = cross(fw, rt);
+        vec3 rd = normalize(fw*1.55 + rt*uv.x + up*uv.y);
+        vec3 sun = normalize(vec3(.55, mix(.05, .16, lift), 1.));
 
-        // sky: deep evergreen night warming toward a low cedar glow
-        vec3 top = vec3(.045,.068,.062), low = vec3(.30,.34,.32);
-        vec3 col = mix(low, top, smoothstep(.25, 1., uv.y));
-        vec2 sun = vec2(asp*.74 + m.x*.02, .63 + m.y*.01);
-        float g = exp(-length((p - sun)*vec2(1., 1.5))*3.2);
-        col += vec3(.95,.52,.30) * g * (.16 + lift*.10);
-
-        // a distant volcano, like Rainier on a clear day
-        float vx = (p.x - asp*.30);
-        float volc = .58 + .17*exp(-vx*vx*9.) - .02*n1(p.x*30.);
-        float vm = smoothstep(volc+.002, volc-.002, uv.y);
-        vec3 vcol = mix(vec3(.42,.46,.45), vec3(.80,.82,.80), smoothstep(volc-.06, volc, uv.y));
-        col = mix(col, vcol, vm * (.35 + lift*.35));
-
-        for (int i = 0; i < 5; i++) {
-          float fi = float(i);
-          float par = 1. + fi*.6;
-          float x = p.x*(1.1 + fi*.45) + m.x*.015*par + fi*13.1;
-          float base = .56 - fi*.095;
-          float y = base + (.22 - fi*.025) * (ridge(x, fi*7.31) - .55);
-          // evergreen fringe on nearer ridges
-          y += (fi > 1.5 ? .012*(fi-1.) : 0.) * pow(n1(p.x*(160.+fi*40.)), 3.);
-          vec3 lc = mix(vec3(.25,.30,.28), vec3(.035,.055,.048), fi/4.);
-          float msk = smoothstep(y+.0015, y-.0015, uv.y);
-          col = mix(col, lc, msk);
-
-          // valley fog hugging the base of each ridge — it lifts as you scroll
-          float d = fbm(vec2(p.x*1.6 + t*.018*(1.+fi*.35), uv.y*3.2 - t*.006) + fi*4.1);
-          float band = exp(-pow((uv.y - (y - .05 - lift*.04))/(.10 + fi*.012), 2.));
-          float amt = band * smoothstep(.25, .75, d) * (.75 - fi*.08) * (1. - lift*.92);
-          col = mix(col, vec3(.78,.81,.79), clamp(amt, 0., 1.));
+        // march the terrain
+        float d = .02, hit = 0.;
+        for (int i = 0; i < 120; i++) {
+          vec3 p = ro + rd*d;
+          float h = p.y - H(p.xz, 5);
+          if (h < .0015*d) { hit = 1.; break; }
+          d += h*.42;
+          if (d > 26.) break;
         }
 
-        // high drifting veil over everything that burns off with scroll
-        float veil = fbm(p*1.3 + vec2(t*.012, 0.));
-        col = mix(col, vec3(.70,.74,.72), smoothstep(.45, .9, veil) * .35 * (1. - lift));
+        vec3 col;
+        if (hit > .5) {
+          vec3 p = ro + rd*d;
+          vec2 e = vec2(.004*d, 0.);
+          vec3 n = normalize(vec3(H(p.xz-e.xy,7)-H(p.xz+e.xy,7), 2.*e.x, H(p.xz-e.yx,7)-H(p.xz+e.yx,7)));
+          float dif = clamp(dot(n, sun), 0., 1.);
+          // evergreen forest below the treeline, rock above, snow on the high faces
+          float tree = smoothstep(1.05, .75, p.y) * smoothstep(.55, .8, n.y);
+          vec3 rock = vec3(.20,.21,.20);
+          vec3 forest = vec3(.05,.10,.075) * (.7 + .6*n2(p.xz*40.));
+          vec3 albedo = mix(rock, forest, tree);
+          float snow = smoothstep(1.15, 1.45, p.y + n2(p.xz*6.)*.25) * smoothstep(.45, .8, n.y);
+          albedo = mix(albedo, vec3(.90,.92,.93), snow);
+          vec3 amb = mix(vec3(.06,.08,.075), vec3(.30,.36,.40), lift) * (.6 + .4*n.y);
+          col = albedo * (amb + vec3(1.,.78,.6)*dif*(.9 + lift*.5));
+        } else {
+          col = skyCol(rd, sun, lift);
+          d = 26.;
+        }
 
-        // the fog line: a hairline of cedar light along the horizon
-        float fl = .40 + lift*.05;
-        col += vec3(.82,.44,.25) * exp(-abs(uv.y - fl)*900.) * .35 * smoothstep(0., .3, uv.x) * smoothstep(1., .7, uv.x);
+        // height fog: a dense marine layer in the valleys, burning off upward
+        float b = 1.9, a = mix(.62, .95, lift);
+        float ry = abs(rd.y) < .001 ? .001 : rd.y;
+        float fogAmt = a/b * exp(-ro.y*b) * (1. - exp(-d*ry*b)) / ry;
+        vec3 fp = ro + rd*min(d, 12.);
+        float wisp = fbm(fp.xz*.45 + vec2(t*.035, t*.01)) ;
+        fogAmt *= .55 + wisp*.9;
+        fogAmt = 1. - exp(-max(fogAmt, 0.));
+        vec3 fogCol = mix(vec3(.40,.45,.43), vec3(.94,.93,.90), lift);
+        fogCol += vec3(1.,.6,.35) * pow(max(dot(rd, sun), 0.), 6.) * (.25 + lift*.25);
+        col = mix(col, fogCol, fogAmt);
 
-        // vignette + grain
-        col *= .82 + .18*smoothstep(1.3, .2, length((uv-.5)*vec2(1.2, 1.)));
-        col += (h2(gl_FragCoord.xy + fract(t)*100.) - .5) * .03;
+        // grade: lift shadows a touch, vignette, grain
+        col = pow(col, vec3(.95));
+        vec2 q = gl_FragCoord.xy / r;
+        col *= .78 + .22*pow(16.*q.x*q.y*(1.-q.x)*(1.-q.y), .18);
+        col += (h2(gl_FragCoord.xy + fract(t)*91.) - .5) * .028;
         gl_FragColor = vec4(col, 1.);
       }`;
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
@@ -91,24 +137,28 @@
       const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const U = { r: gl.getUniformLocation(prog, 'r'), t: gl.getUniformLocation(prog, 't'), s: gl.getUniformLocation(prog, 's'), m: gl.getUniformLocation(prog, 'm') };
 
+      // Render below screen resolution and let CSS scale up: fog is soft, and this keeps phones cool.
+      let scale = innerWidth < 760 ? .5 : .7;
       let w = 0, hgt = 0, visible = true, lift = 0, mouse = [0, 0], mt = [0, 0];
       const size = () => {
-        const dpr = Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1 : 1.5);
-        w = Math.floor(canvas.clientWidth * dpr); hgt = Math.floor(canvas.clientHeight * dpr);
+        w = Math.max(2, Math.floor(canvas.clientWidth * scale)); hgt = Math.max(2, Math.floor(canvas.clientHeight * scale));
         canvas.width = w; canvas.height = hgt; gl.viewport(0, 0, w, hgt);
       };
       size(); addEventListener('resize', size);
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) loop(); }).observe(canvas);
       addEventListener('pointermove', (e) => { mt = [e.clientX / innerWidth - .5, e.clientY / innerHeight - .5]; }, { passive: true });
+      addEventListener('deviceorientation', (e) => { if (e.gamma != null) mt = [Math.max(-.5, Math.min(.5, e.gamma / 60)), Math.max(-.5, Math.min(.5, (e.beta - 45) / 90))]; }, { passive: true });
 
-      const t0 = performance.now(); let raf = 0;
+      const t0 = performance.now(); let raf = 0, last = t0, slow = 0;
       function frame(now) {
         raf = 0;
-        const target = Math.min(1, scrollY / (innerHeight * .75));
-        lift += (target - lift) * .08;
+        // adaptive quality: if frames are slow, drop resolution a step
+        const dt = now - last; last = now;
+        if (dt > 34 && dt < 200) { if (++slow > 20 && scale > .32) { scale -= .1; slow = 0; size(); } } else slow = Math.max(0, slow - 1);
+        lift += (heroProgress() - lift) * .07;
         mouse[0] += (mt[0] - mouse[0]) * .04; mouse[1] += (mt[1] - mouse[1]) * .04;
         gl.uniform2f(U.r, w, hgt);
-        gl.uniform1f(U.t, reduced ? 12 : (now - t0) / 1000);
+        gl.uniform1f(U.t, reduced ? 20 : (now - t0) / 1000);
         gl.uniform1f(U.s, lift);
         gl.uniform2f(U.m, mouse[0], mouse[1]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
