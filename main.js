@@ -14,11 +14,9 @@
   document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
   /* ---------- Hero headline condenses out of the fog, letter by letter ---------- */
   const title = document.querySelector('.hero-title');
-  // Splits a headline into letters that drift in from the fog. Reused when the demo builder rewrites it.
-  function mistify(el, base = 0) {
-    if (!el || reduced) return;
-    el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
-    el.classList.remove('reveal');
+  if (title && !reduced) {
+    title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+    title.classList.remove('reveal');
     let line = 0;
     const split = (node) => {
       [...node.childNodes].forEach((n) => {
@@ -30,7 +28,8 @@
             const w = document.createElement('span'); w.className = 'mist-word'; w.setAttribute('aria-hidden', 'true');
             [...word].forEach((ch) => {
               const c = document.createElement('span'); c.className = 'mist'; c.textContent = ch;
-              c.style.setProperty('--d', (base + line * .22 + Math.random() * .9).toFixed(2) + 's');
+              // each letter starts somewhere in the fog and drifts into place
+              c.style.setProperty('--d', (line * .22 + Math.random() * .9).toFixed(2) + 's');
               c.style.setProperty('--x', ((Math.random() - .5) * 60).toFixed(1) + 'px');
               c.style.setProperty('--y', ((Math.random() - .3) * 40).toFixed(1) + 'px');
               w.append(c);
@@ -40,20 +39,15 @@
           n.replaceWith(frag);
         } else if (n.nodeType === 1) {
           split(n);
-          if (n.parentNode === el) line++;
+          if (n.parentNode === title) line++;
         }
       });
     };
-    split(el);
+    split(title);
   }
-  const titleOriginal = title ? title.innerHTML : '';
-  mistify(title);
   // the rest of the hero arrives once the headline has mostly formed
   setTimeout(() => document.querySelector('.hero .eyebrow')?.classList.add('in'), 60);
   setTimeout(() => document.querySelectorAll('.hero .reveal').forEach((el) => el.classList.add('in')), reduced ? 60 : 1700);
-
-  // Sun and fog-glow color in the 3D scene; the demo builder retints it per industry.
-  const tintNow = [1, .58, .32], tintTarget = [1, .58, .32];
 
   /* ---------- Hero: a 3D flight up through Cascades fog (raymarched WebGL) ---------- */
   const hero = document.getElementById('top');
@@ -70,7 +64,7 @@
     const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
     const fs = `
       precision highp float;
-      uniform vec2 r; uniform float t; uniform float s; uniform vec2 m; uniform vec3 tint;
+      uniform vec2 r; uniform float t; uniform float s; uniform vec2 m;
       const mat2 R = mat2(.8, -.6, .6, .8);
       float h2(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
@@ -92,7 +86,7 @@
         vec3 high = mix(vec3(.035,.055,.05), vec3(.42,.52,.58), lift);
         vec3 c = mix(low, high, pow(y, .55));
         float sd = max(dot(rd, sun), 0.);
-        c += tint * (pow(sd, 8.)*.35 + pow(sd, 120.)*.9) * (.55 + lift*.6);
+        c += vec3(1., .58, .32) * (pow(sd, 8.)*.35 + pow(sd, 120.)*.9) * (.55 + lift*.6);
         // a lone volcano on the horizon, like Rainier on a clear day
         float ax = atan(rd.x, rd.z);
         float cone = max(0., 1. - abs(ax - .38)*8.); float pk = .01 + .075*pow(cone, 1.35) + .004*(n2(vec2(ax*90., 1.))-.5)*cone;
@@ -158,7 +152,7 @@
         fogAmt *= .55 + wisp*.9;
         fogAmt = 1. - exp(-max(fogAmt, 0.));
         vec3 fogCol = mix(vec3(.40,.45,.43), vec3(.94,.93,.90), lift);
-        fogCol += tint * pow(max(dot(rd, sun), 0.), 6.) * (.25 + lift*.25);
+        fogCol += vec3(1.,.6,.35) * pow(max(dot(rd, sun), 0.), 6.) * (.25 + lift*.25);
         col = mix(col, fogCol, fogAmt);
 
         // grade: lift shadows a touch, vignette, grain
@@ -176,7 +170,7 @@
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      const U = { r: gl.getUniformLocation(prog, 'r'), t: gl.getUniformLocation(prog, 't'), s: gl.getUniformLocation(prog, 's'), m: gl.getUniformLocation(prog, 'm'), tint: gl.getUniformLocation(prog, 'tint') };
+      const U = { r: gl.getUniformLocation(prog, 'r'), t: gl.getUniformLocation(prog, 't'), s: gl.getUniformLocation(prog, 's'), m: gl.getUniformLocation(prog, 'm') };
 
       // Render below screen resolution and let CSS scale up: fog is soft, and this keeps phones cool.
       let scale = innerWidth < 760 ? .5 : .7;
@@ -202,8 +196,6 @@
         gl.uniform1f(U.t, reduced ? 20 : (now - t0) / 1000);
         gl.uniform1f(U.s, lift);
         gl.uniform2f(U.m, mouse[0], mouse[1]);
-        for (let k = 0; k < 3; k++) tintNow[k] += (tintTarget[k] - tintNow[k]) * .04;
-        gl.uniform3f(U.tint, tintNow[0], tintNow[1], tintNow[2]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (visible && !reduced) loop();
       }
@@ -211,81 +203,6 @@
       loop();
       if (reduced) addEventListener('scroll', loop, { passive: true });
     }
-  }
-
-  /* ---------- Live demo builder: the hero rewrites itself for the visitor's business ---------- */
-  const INDUSTRIES = {
-    restaurant: { accent: '#d9804f', soft: '#eba27a', m: ['#2a1610', '#6b3420'], punch: 'Tables, filled.', head: 'Dinner worth crossing town for.', sub: 'A page that makes {name} the obvious plan for tonight — the menu, the room, and booking in one tap.', cta: 'Book a table', tiles: ['Tonight’s menu', 'Private dining', 'Find us'], motif: '<path d="M22 14v22a6 6 0 0 0 12 0V14M28 14v52M52 14c-6 4-8 14-8 22h8v30"/>' },
-    bakery: { accent: '#e0a458', soft: '#efc189', m: ['#2b1d10', '#7a5426'], punch: 'Smell it from the street.', head: 'Baked before sunrise. Gone by noon.', sub: 'A page that makes people hungry for {name} before they’ve parked — today’s bakes, hours, and pre-orders.', cta: 'Order for pickup', tiles: ['Today’s bakes', 'Custom cakes', 'Hours'], motif: '<path d="M14 52c6-18 20-28 26-28s20 10 26 28c-8 4-18 6-26 6s-18-2-26-6z"/><path d="M28 34l4 20M40 30v26M52 34l-4 20"/>' },
-    winery: { accent: '#b5607a', soft: '#d38ea2', m: ['#1e0f16', '#5a2338'], punch: 'Pour them in.', head: 'Taste the valley.', sub: 'A page that puts the first glass in their hand — tastings, the wine list, and a reservation at {name}.', cta: 'Reserve a tasting', tiles: ['Tasting room', 'Wine club', 'Events'], motif: '<path d="M26 12h28c0 18-4 28-14 28S26 30 26 12zM40 40v24M30 66h20"/>' },
-    dental: { accent: '#5fb3a8', soft: '#8fd0c6', m: ['#0d2124', '#25555a'], punch: 'Calm, booked, trusted.', head: 'The dentist people actually look forward to.', sub: 'A calm, reassuring page for {name} that answers every worry and books the visit — no phone tag.', cta: 'Book a visit', tiles: ['New patients', 'Insurance', 'Our team'], motif: '<path d="M24 16c-8 0-12 8-10 18 2 8 4 12 6 24 1 6 7 6 8 0l3-14c1-4 7-4 8 0l3 14c1 6 7 6 8 0 2-12 4-16 6-24 2-10-2-18-10-18-6 0-9 4-12 4s-6-4-12-4z"/>' },
-    fitness: { accent: '#e86a4c', soft: '#f39a80', m: ['#200f0b', '#5e2416'], punch: 'First class on us.', head: 'Stronger starts here.', sub: 'A page with real energy for {name} — classes, coaches, and a free first session one tap away.', cta: 'Claim a free class', tiles: ['Class schedule', 'Coaches', 'Memberships'], motif: '<path d="M8 44h14l6-14 10 28 8-20 6 6h20"/>' },
-    home: { accent: '#d08a42', soft: '#e7ad73', m: ['#1d1710', '#55422a'], punch: 'Booked before the bid.', head: 'Work you’ll want to show the neighbors.', sub: 'A page that shows the craft behind {name} — finished projects, honest pricing, and a quote request in seconds.', cta: 'Get a quote', tiles: ['Recent projects', 'Services', 'Reviews'], motif: '<path d="M12 40L40 16l28 24M20 34v30h40V34M34 64V48h12v16"/>' },
-    realestate: { accent: '#c2ab7f', soft: '#dccaa6', m: ['#16171a', '#45474d'], punch: 'Listings that sell the view.', head: 'Find the one with the view.', sub: 'A page for {name} that lets every listing breathe — big photos, the neighborhood, and a tour booked tonight.', cta: 'Tour a home', tiles: ['Featured homes', 'Neighborhoods', 'Sell with us'], motif: '<path d="M10 64h60M18 64V30l22-14 22 14v34M32 64V44h16v20M24 36h6M50 36h6"/>' },
-    law: { accent: '#8eaad0', soft: '#b5c8e3', m: ['#0e1420', '#283754'], punch: 'Trust at first glance.', head: 'Clear counsel when it counts.', sub: 'A page that makes {name} feel steady and approachable — practice areas, results, and a free first call.', cta: 'Free consultation', tiles: ['Practice areas', 'Results', 'Our attorneys'], motif: '<path d="M12 28L40 14l28 14M16 28h48M20 32v24M32 32v24M48 32v24M60 32v24M12 62h56"/>' },
-    other: { accent: '#d0703f', soft: '#e3956a', m: ['#141d1a', '#33433c'], punch: 'Impossible to ignore.', head: 'The obvious choice in town.', sub: 'A page that makes {name} look exactly as good as the work really is — and turns visitors into calls.', cta: 'Get in touch', tiles: ['What we do', 'Our work', 'Contact'], motif: '<path d="M40 10v16M40 54v16M10 40h16M54 40h16M20 20l10 10M50 50l10 10M60 20L50 30M30 50L20 60"/>' },
-  };
-  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const bForm = document.getElementById('bForm');
-  if (bForm && title) {
-    const bName = document.getElementById('bName'), bInd = document.getElementById('bIndustry');
-    const bPreview = document.getElementById('bPreview'), bReset = document.getElementById('bReset'), bLabel = document.getElementById('bLabel');
-    const sub = document.querySelector('.hero-sub'), eyebrow = document.querySelector('.hero .eyebrow');
-    const cta = document.querySelector('.hero-cta .btn');
-    const orig = { sub: sub.textContent, eyebrow: eyebrow.textContent, cta: cta.innerHTML, label: bLabel.textContent };
-    const root = document.documentElement.style;
-    const line = (text, cls) => { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = text; return s; };
-
-    bForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = bName.value.trim().replace(/\s+/g, ' ').slice(0, 28);
-      if (!name) { bName.focus(); return; }
-      const d = INDUSTRIES[bInd.value] || INDUSTRIES.other;
-
-      // headline: "{Name}, / out of the fog. / {industry punchline}"
-      const l2 = line('out of '); const em = document.createElement('em'); em.textContent = 'the fog.'; l2.append(em);
-      title.replaceChildren(line(name + ','), l2, line(d.punch, 'lift'));
-      mistify(title);
-      sub.textContent = d.sub.replace('{name}', name);
-      eyebrow.textContent = `A first sketch for ${name} · drafted live, in your browser`;
-      cta.innerHTML = 'Make this real <span aria-hidden="true">→</span>';
-
-      // the whole page, and the light in the 3D scene, take on the industry's color
-      root.setProperty('--cedar', d.accent); root.setProperty('--cedar-soft', d.soft);
-      const rgb = hexRgb(d.accent); for (let k = 0; k < 3; k++) tintTarget[k] = rgb[k] * 1.1;
-      if (reduced) for (let k = 0; k < 3; k++) tintNow[k] = tintTarget[k];
-
-      // mini landing page
-      const mini = document.getElementById('mini');
-      mini.style.setProperty('--m1', d.m[0]); mini.style.setProperty('--m2', d.m[1]); mini.style.setProperty('--accent', d.accent);
-      document.getElementById('miniUrl').textContent = name.toLowerCase().replace(/[^a-z0-9]+/g, '') + '.com';
-      document.getElementById('miniBrand').textContent = name;
-      document.getElementById('miniHead').textContent = d.head;
-      document.getElementById('miniSub').textContent = d.sub.replace('{name}', name);
-      document.getElementById('miniCta').textContent = d.cta;
-      document.getElementById('miniMotif').innerHTML = d.motif;
-      document.getElementById('miniTiles').replaceChildren(...d.tiles.map((t) => line(t)));
-      bPreview.hidden = false; bReset.hidden = false; hero.classList.add('built');
-      bLabel.textContent = 'Try another name or industry';
-
-      // carry it into the contact form
-      const f = document.getElementById('form');
-      if (f && f.business && !f.business.value) f.business.value = name;
-    });
-
-    // on phones the builder lives in a bottom sheet
-    const builderEl = document.getElementById('builder'), bOpen = document.getElementById('bOpen');
-    const sheet = (open) => { if (open) document.body.append(builderEl); else bOpen.after(builderEl); builderEl.classList.toggle('open', open); bOpen.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => bName.focus(), 300); };
-    bOpen.addEventListener('click', () => sheet(true));
-    document.getElementById('bClose').addEventListener('click', () => sheet(false));
-
-    bReset.addEventListener('click', () => {
-      title.innerHTML = titleOriginal; mistify(title);
-      sub.textContent = orig.sub; eyebrow.textContent = orig.eyebrow; cta.innerHTML = orig.cta; bLabel.textContent = orig.label;
-      root.removeProperty('--cedar'); root.removeProperty('--cedar-soft');
-      tintTarget.splice(0, 3, 1, .58, .32); if (reduced) tintNow.splice(0, 3, 1, .58, .32);
-      bPreview.hidden = true; bReset.hidden = true; bName.value = ''; hero.classList.remove('built');
-    });
   }
 
   /* ---------- Work filter tabs ---------- */
