@@ -182,6 +182,20 @@
     });
   }));
 
+  /* ---------- Demo cards: 3D tilt ---------- */
+  if (!reduced && matchMedia('(hover: hover)').matches) {
+    cards.forEach((c) => {
+      c.addEventListener('pointermove', (e) => {
+        const r = c.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        c.classList.add('tilting');
+        c.style.transform = `rotateX(${(.5 - y) * 9}deg) rotateY(${(x - .5) * 11}deg) translateY(-4px)`;
+        c.style.setProperty('--mx', (x * 100) + '%'); c.style.setProperty('--my', (y * 100) + '%');
+      });
+      c.addEventListener('pointerleave', () => { c.classList.remove('tilting'); c.style.transform = ''; });
+    });
+  }
+
   /* ---------- Live preview modal ---------- */
   const modal = document.getElementById('modal');
   const frameEl = document.getElementById('modalFrame');

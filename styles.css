@@ -437,3 +437,15 @@ a { color: inherit; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .step::before { animation: none; }
 }
+
+/* Demo cards: 3D tilt and a light sheen that follows the cursor */
+.grid { perspective: 1400px; }
+.card { transform-style: preserve-3d; }
+.card.tilting { transition: transform .12s linear, border-color .4s; }
+.card::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(233,235,230,.14), transparent 45%);
+  opacity: 0; transition: opacity .4s;
+}
+.card:hover::after { opacity: 1; }
+@media (hover: none), (prefers-reduced-motion: reduce) { .card::after { display: none; } }
