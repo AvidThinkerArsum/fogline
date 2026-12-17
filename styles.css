@@ -409,12 +409,36 @@ a { color: inherit; }
 .math summary::-webkit-details-marker { display: none; }
 .math summary::before { content: "+ "; }
 .math[open] summary::before { content: "− "; }
-.math dl { margin: 1rem 0 0; font-family: var(--mono); font-size: .82rem; background: rgba(0,0,0,.22); border-radius: 12px; padding: 1rem 1.1rem; }
-.math dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
-.math dt { color: var(--mist); }
-.math dd { margin: 0; }
-.math .total { border-bottom: 0; padding-top: .7rem; color: var(--fog); }
-.math .total dt { color: var(--fog); }
+/* Show the math: an itemized receipt that prints out of a slot */
+.receipt-slot {
+  position: relative; z-index: 2; height: 12px; margin: 1rem -6px 0; border-radius: 999px;
+  background: linear-gradient(#050807, #1a2421);
+  box-shadow: inset 0 3px 4px rgba(0, 0, 0, .9), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 1px 0 rgba(255, 255, 255, .06);
+}
+.receipt-wrap { overflow: hidden; margin: -6px 6px 0; height: 0; transition: height .16s steps(3, end); }
+.math[open] .receipt-wrap { height: auto; }
+.receipt {
+  --zig: 9px;
+  padding: 1.4rem 1.2rem calc(1.2rem + var(--zig));
+  background: linear-gradient(#ebe6da, #f8f5ee 22px, #f6f3ec);
+  color: #2a2722; font-family: var(--mono); font-size: .8rem; line-height: 1.5;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--zig)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--zig) * 2) var(--zig) repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--zig)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--zig) * 2) var(--zig) repeat-x;
+  box-shadow: inset 0 10px 14px -10px rgba(0, 0, 0, .35);
+}
+.r-head { margin: 0 0 .9rem; text-align: center; letter-spacing: .22em; font-size: .78rem; }
+.r-head span { letter-spacing: .06em; font-size: .66rem; color: #7a746a; }
+.r-meta { display: flex; justify-content: space-between; margin: 0; padding-top: .7rem; border-top: 1px dashed #b9b2a5; text-transform: uppercase; letter-spacing: .08em; }
+.r-sub { margin: .1rem 0 .7rem; color: #7a746a; font-size: .72rem; }
+.math dl { margin: 0; }
+.math dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .32rem 0; border-bottom: 1px dotted #cfc8ba; }
+.math dt { color: #4a463f; }
+.math dd { margin: 0; font-variant-numeric: tabular-nums; }
+.math .total { border-bottom: 0; border-top: 2px solid #2a2722; margin-top: .45rem; padding-top: .6rem; font-size: .95rem; font-weight: 600; }
+.math .total dt { color: #2a2722; }
+.r-foot { margin: 1rem 0 0; text-align: center; color: #7a746a; font-size: .7rem; letter-spacing: .04em; }
 .plan .btn { margin-top: auto; }
 .plan:not(.plan-flag) .btn {
   --top: rgba(233, 235, 230, .14); --mid: rgba(233, 235, 230, .07); --low: rgba(233, 235, 230, .04);
