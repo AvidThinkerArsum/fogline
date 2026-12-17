@@ -148,21 +148,24 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   modal.addEventListener('close', () => { frameEl.src = 'about:blank'; });
 
-  /* ---------- Horizontal process ---------- */
-  const proc = document.getElementById('process');
-  const track = document.getElementById('track');
-  const bar = document.getElementById('progressBar');
-  const horiz = () => innerWidth >= 760 && !reduced;
-  const onProc = () => {
-    if (!horiz()) { track.style.transform = ''; return; }
-    const r = proc.getBoundingClientRect();
-    const total = proc.offsetHeight - innerHeight;
-    const prog = Math.min(1, Math.max(0, -r.top / total));
-    const maxX = track.scrollWidth - innerWidth;
-    track.style.transform = `translate3d(${-prog * Math.max(0, maxX)}px,0,0)`;
-    bar.style.width = (prog * 100) + '%';
+  /* ---------- Process: stacked cards recede as the next one arrives ---------- */
+  const steps = [...document.querySelectorAll('.step')];
+  const onStack = () => {
+    if (reduced) return;
+    steps.forEach((card, i) => {
+      const next = steps[i + 1];
+      if (!next) { card.style.transform = ''; card.style.filter = ''; return; }
+      const top = card.getBoundingClientRect().top;
+      const nTop = next.getBoundingClientRect().top;
+      // 0 when the next card is a full screen away, 1 when it has landed on top
+      const p = Math.min(1, Math.max(0, 1 - (nTop - top) / innerHeight));
+      card.style.transform = `scale(${1 - p * 0.06}) translateY(${-p * 18}px)`;
+      card.style.filter = `brightness(${1 - p * 0.45}) saturate(${1 - p * 0.3})`;
+    });
   };
-  addEventListener('scroll', onProc, { passive: true }); addEventListener('resize', onProc); onProc();
+  let stackRaf = 0;
+  addEventListener('scroll', () => { if (!stackRaf) stackRaf = requestAnimationFrame(() => { stackRaf = 0; onStack(); }); }, { passive: true });
+  addEventListener('resize', onStack); onStack();
 
   /* ---------- Contact form ---------- */
   const form = document.getElementById('form');
