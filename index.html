@@ -51,6 +51,46 @@
       <a class="btn" href="#start">Start your page <span aria-hidden="true">→</span></a>
       <a class="btn btn-ghost" href="#work">Open the work</a>
     </div>
+    <button class="builder-open reveal" id="bOpen" type="button" aria-controls="builder" aria-expanded="false"><span aria-hidden="true">✦</span> See your business above the fog</button>
+
+    <aside class="builder reveal" id="builder" aria-label="See your business out of the fog">
+      <button class="builder-close" id="bClose" type="button" aria-label="Close">×</button>
+      <div class="builder-preview" id="bPreview" hidden>
+        <div class="mini" id="mini">
+          <div class="mini-bar"><span class="mini-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="mini-url mono" id="miniUrl"></span></div>
+          <div class="mini-page">
+            <div class="mini-nav"><span class="mini-brand" id="miniBrand"></span><span class="mini-links" aria-hidden="true"><i></i><i></i><i></i></span></div>
+            <div class="mini-hero">
+              <svg class="mini-motif" id="miniMotif" viewBox="0 0 80 80" aria-hidden="true"></svg>
+              <p class="mini-head" id="miniHead"></p>
+              <p class="mini-sub" id="miniSub"></p>
+              <span class="mini-cta" id="miniCta"></span>
+            </div>
+            <div class="mini-tiles" id="miniTiles"></div>
+          </div>
+        </div>
+        <p class="builder-note">A ten-second sketch. The real one is built around your business, in about a day.</p>
+      </div>
+      <form class="builder-form" id="bForm" autocomplete="off">
+        <p class="builder-label mono" id="bLabel">Try it · put your business above the fog</p>
+        <input id="bName" maxlength="28" placeholder="Your business name" aria-label="Your business name" required>
+        <div class="builder-row">
+          <select id="bIndustry" aria-label="Your industry">
+            <option value="restaurant">Restaurant</option>
+            <option value="bakery">Bakery &amp; café</option>
+            <option value="winery">Winery &amp; bar</option>
+            <option value="dental">Dental &amp; health</option>
+            <option value="fitness">Fitness &amp; wellness</option>
+            <option value="home">Home services</option>
+            <option value="realestate">Real estate</option>
+            <option value="law">Law &amp; finance</option>
+            <option value="other">Something else</option>
+          </select>
+          <button class="btn btn-small" type="submit">Show me</button>
+        </div>
+        <button class="builder-reset mono" id="bReset" type="button" hidden>← Back to Fogline</button>
+      </form>
+    </aside>
   </div>
   <div class="hero-foot">
     <span class="mono">47.6062° N, 122.3321° W</span>
