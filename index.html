@@ -77,6 +77,47 @@
   <div class="wrap">
     <p class="eyebrow">Why it matters</p>
     <h2 class="display reveal">People decide whether to trust you in about <em>fifty milliseconds.</em><sup><a href="#note-1">1</a></sup> Faster than they can read your name.</h2>
+    <div class="blink reveal" id="blink">
+      <div class="blink-copy">
+        <p class="mono blink-kicker">Try it · 50 ms</p>
+        <h3>We'll flash two pages, a twentieth of a second each. Then pick the one you'd call.</h3>
+        <p>You won't have time to read a word. That's the point.</p>
+        <div class="blink-actions">
+          <button class="btn" type="button" id="blinkRun">Run the test</button>
+        </div>
+        <div class="blink-pick" id="blinkPick" hidden>
+          <p class="blink-q">Which business would you call?</p>
+          <div class="blink-choices">
+            <button class="btn btn-ghost" type="button" data-pick="0">The first</button>
+            <button class="btn btn-ghost" type="button" data-pick="1">The second</button>
+          </div>
+        </div>
+        <p class="blink-result" id="blinkResult" aria-live="polite"></p>
+      </div>
+      <div class="blink-monitor" aria-hidden="true">
+        <div class="blink-bezel">
+          <div class="blink-screen" id="blinkScreen">
+            <span class="blink-idle mono" id="blinkIdle">Ready</span>
+            <div class="mock mock-template">
+              <div class="mt-bar"><b>LOGO</b><span>Home</span><span>About</span><span>Services</span><span>Contact</span></div>
+              <div class="mt-body">
+                <p class="mt-h">Welcome to Our Website!</p>
+                <div class="mt-row"><div class="mt-img">IMAGE</div><div class="mt-lines"><i></i><i></i><i></i><i></i><span class="mt-btn">Click Here</span></div></div>
+              </div>
+            </div>
+            <div class="mock mock-crafted">
+              <svg class="mc-ridge" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 120 L0 78 L60 40 L104 70 L170 22 L236 64 L290 36 L352 66 L400 48 L400 120 Z"/></svg>
+              <div class="mc-body">
+                <p class="mc-eyebrow">Stonework · Kirkland, WA</p>
+                <p class="mc-h">Walls built to<br><em>outlast the house.</em></p>
+                <span class="mc-btn">Get a fixed quote</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="blink-foot"><i class="blink-led" id="blinkLed"></i><span class="mono">FLASH · 50 MS</span></div>
+      </div>
+    </div>
     <div class="thesis-grid">
       <div class="reveal">
         <span class="num mono">01</span>
