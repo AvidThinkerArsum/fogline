@@ -574,6 +574,17 @@ a { color: inherit; }
   .step::before { animation: none; }
 }
 
+/* The same calm page when someone presses "Pause motion" */
+html[data-motion="off"] { scroll-behavior: auto; }
+html[data-motion="off"] .hero { height: auto; }
+html[data-motion="off"] .hero-stage { position: relative; }
+html[data-motion="off"] .hero-above { display: none; }
+html[data-motion="off"] .hero-inner, html[data-motion="off"] .hero-foot { opacity: 1; transform: none; }
+html[data-motion="off"] .marquee-track, html[data-motion="off"] .scroll-cue { animation: none; }
+html[data-motion="off"] .reveal { opacity: 1; transform: none; transition: none; }
+html[data-motion="off"] .step::before { animation: none; }
+html[data-motion="off"] .card::after { display: none; }
+
 /* Demo cards: 3D tilt and a light sheen that follows the cursor */
 .grid { perspective: 1400px; }
 .card { transform-style: preserve-3d; }
@@ -600,3 +611,10 @@ a { color: inherit; }
   45%  { opacity: .6; filter: blur(6px); }
   100% { opacity: 1; filter: blur(0); transform: none; text-shadow: 0 0 0 rgba(233,235,230,0); }
 }
+
+/* Footer comfort switch */
+.motion-toggle {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--mist); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(169, 180, 174, .35); text-underline-offset: 4px;
+}
+.motion-toggle:hover { color: var(--fog); }

@@ -1,5 +1,7 @@
 (() => {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const osReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paused = document.documentElement.dataset.motion === 'off';
+  const reduced = osReduced || paused;
   document.getElementById('year').textContent = new Date().getFullYear();
 
   /* ---------- Nav state ---------- */
@@ -405,4 +407,18 @@
       setTimeout(() => { if (mine === job) wrap.style.height = ''; }, 200);
     });
   });
+
+  /* ---------- Pause motion: a switch for people who'd rather the page sat still ---------- */
+  const motion = document.getElementById('motion');
+  if (motion) {
+    if (osReduced) motion.parentElement.remove();
+    else {
+      motion.textContent = paused ? 'Play motion' : 'Pause motion';
+      motion.setAttribute('aria-pressed', String(paused));
+      motion.addEventListener('click', () => {
+        try { localStorage.setItem('fogline-motion', paused ? 'on' : 'off'); } catch (e) { /* private mode */ }
+        location.reload();
+      });
+    }
+  }
 })();
