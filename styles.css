@@ -545,6 +545,9 @@ a { color: inherit; }
   .section-head, .faq-wrap, .start-wrap { grid-template-columns: 1fr; }
   .thesis-grid { grid-template-columns: 1fr; gap: 2.2rem; margin-top: 3rem; }
   .blink { grid-template-columns: 1fr; }
+  .tabs { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; white-space: nowrap; }
   .blink-monitor { order: -1; }
   .proof-grid { grid-template-columns: 1fr; }
   .proof-feature { grid-template-columns: 1fr; }
