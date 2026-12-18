@@ -365,4 +365,44 @@
         : 'You picked the template this time. Either way, you decided <b>in 50 milliseconds</b>, before you could read a word. So do your customers.';
     });
   }
+
+  /* ---------- Show the math: the receipt prints line by line, total counts up ---------- */
+  document.querySelectorAll('.math').forEach((d) => {
+    const wrap = d.querySelector('.receipt-wrap');
+    const paper = wrap && wrap.firstElementChild;
+    if (!paper) return;
+    let job = 0;
+    d.addEventListener('toggle', async () => {
+      const mine = ++job;
+      if (!d.open || reduced) { wrap.style.height = ''; return; }
+      const lines = [...paper.querySelectorAll('.r-head, .r-meta, .r-sub, dl > div, .r-foot')];
+      const totalDd = paper.querySelector('.total dd');
+      const final = totalDd ? totalDd.textContent : '';
+      const target = +final.replace(/[^0-9]/g, '');
+      wrap.style.height = '0px';
+      await new Promise((r) => setTimeout(r, 120));
+      for (const line of lines) {
+        if (mine !== job) return;
+        const bottom = line.getBoundingClientRect().bottom - paper.getBoundingClientRect().top + 8;
+        wrap.style.height = bottom + 'px';
+        if (line.classList.contains('total') && totalDd && target) {
+          const t0 = performance.now();
+          await new Promise((done) => {
+            const tick = () => {
+              const k = Math.min(1, (performance.now() - t0) / 650);
+              totalDd.textContent = '$' + Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US');
+              k < 1 && mine === job ? setTimeout(tick, 16) : done();
+            };
+            tick();
+          });
+          totalDd.textContent = final;
+        } else {
+          await new Promise((r) => setTimeout(r, line.matches('dl > div') ? 170 : 110));
+        }
+      }
+      if (mine !== job) return;
+      wrap.style.height = paper.offsetHeight + 'px';
+      setTimeout(() => { if (mine === job) wrap.style.height = ''; }, 200);
+    });
+  });
 })();
